@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Review &amp; Post Studio — Multi-Channel Upload Hub</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background-color: #0b0e14; color: #e5e7eb; font-family: 'Inter', system-ui, sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0e14; }
+    ::-webkit-scrollbar-thumb { background: #262f42; border-radius: 9999px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .animate-spin-fast { animation: spin 0.7s linear infinite; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Top Header -->
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center shadow-lg shadow-orange-500/20 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Review &amp; Post Studio</h1>
+            <span id="autoRunBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="lastRunText">Last sync: Ready</span>
+              <span class="text-emerald-500/50">•</span>
+              <span>30m auto-run</span>
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">Drive Queue → YouTube, Facebook Reels &amp; Instagram Reels</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <select id="channelFilter" aria-label="Filter by channel"
+          class="bg-[#121620] hover:bg-[#171c29] text-slate-200 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg border border-[#1f2636] focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition cursor-pointer">
+          <option value="all">All Channels (5)</option>
+          <option value="wonderlifestories">WonderLifeStories</option>
+          <option value="hidden_economics">Hidden Economics Tamil</option>
+          <option value="cinema_documentary">Funova Cinema Documentary</option>
+          <option value="cinema_shorts">Funova Cinema Shorts</option>
+          <option value="tech">Tech Channel</option>
+        </select>
+
+        <button id="refreshBtn" type="button"
+          class="inline-flex items-center gap-1.5 bg-[#121620] hover:bg-[#171c29] text-slate-200 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg border border-[#1f2636] transition cursor-pointer">
+          <svg id="refreshIcon" class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span id="refreshBtnText">Refresh</span>
+        </button>
+
+        <button id="runPublisherBtn" type="button"
+          class="inline-flex items-center gap-1.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg shadow-md shadow-indigo-600/25 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          <span>Run Publisher</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Per-Channel Summary Strip -->
+    <section aria-label="Channel summary strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" id="channelSummaryStrip"></section>
+
+    <!-- Navigation Tabs + Search -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pt-1">
+      <nav class="flex flex-wrap items-center gap-1.5" aria-label="Studio sections">
+        <button data-tab="queue" class="tab-btn inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer">
+          <span>📥 Queue</span>
+          <span id="badge-queue" class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold">0</span>
+        </button>
+        <button data-tab="published" class="tab-btn inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer">
+          <span>✅ Published</span>
+          <span id="badge-published" class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold">0</span>
+        </button>
+        <button data-tab="failed" class="tab-btn inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer">
+          <span>⚠️ Failed / Skipped</span>
+          <span id="badge-failed" class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold">0</span>
+        </button>
+        <button data-tab="new" class="tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer">
+          <span>＋ New Package</span>
+        </button>
+        <button data-tab="sync" class="tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer">
+          <span>🔗 Hub &amp; Sync</span>
+        </button>
+      </nav>
+
+      <div class="relative w-full md:w-72">
+        <svg class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <input id="searchInput" type="text" placeholder="Search title, channel, filename..."
+          class="w-full bg-[#121620] text-slate-200 placeholder-slate-500 text-xs sm:text-sm pl-9 pr-8 py-2 rounded-lg border border-[#1f2636] focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+        <button id="clearSearchBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 text-xs cursor-pointer">✕</button>
+      </div>
+    </div>
+
+    <div id="refreshProgressBar" class="hidden rounded-xl border border-indigo-500/40 bg-indigo-950/50 px-4 py-2.5 text-xs text-indigo-200 flex items-center gap-3">
+      <svg class="w-4 h-4 text-indigo-400 animate-spin-fast shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+      </svg>
+      <span>Syncing live packages &amp; <strong>studio_status.json</strong> across all 5 Drive channels...</span>
+    </div>
+    <div id="globalDispatchBanner" class="hidden rounded-xl border border-emerald-500/40 bg-emerald-950/60 px-4 py-3 text-xs text-emerald-200 flex flex-wrap items-center justify-between gap-2"></div>
+
+    <!-- Main Content -->
+    <main id="mainContent">
+      <!-- Sheet-Style Table View -->
+      <section id="tableView" class="bg-[#121620] border border-[#1f2636] rounded-xl overflow-hidden shadow-xl shadow-black/20">
+        <div class="px-4 py-3 border-b border-[#1f2636] flex flex-wrap items-center justify-between gap-2 bg-[#141925]">
+          <div class="flex items-center gap-2">
+            <h2 id="tableTitle" class="text-sm font-semibold text-white">Queued Packages Waiting for Auto-Run</h2>
+            <span id="tableCountPill" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">0 rows</span>
+          </div>
+          <div class="text-xs text-slate-400 flex items-center gap-3">
+            <span>Sheet-style color-coded view</span>
+            <span class="hidden sm:inline text-slate-600">|</span>
+            <span class="hidden sm:inline">Click privacy pill to toggle <strong class="text-slate-300">Unlisted ↔ Public</strong></span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[920px]">
+            <thead>
+              <tr class="border-b border-[#1f2636] text-[11px] uppercase tracking-wider text-slate-400 bg-[#0f131c]">
+                <th class="py-2.5 px-4 font-semibold w-44">Channel</th>
+                <th class="py-2.5 px-4 font-semibold">Video Title &amp; Package</th>
+                <th class="py-2.5 px-4 font-semibold w-36">Status</th>
+                <th class="py-2.5 px-4 font-semibold w-44">Chunks Check</th>
+                <th class="py-2.5 px-4 font-semibold w-44">Platforms</th>
+                <th class="py-2.5 px-4 font-semibold w-60 text-right">Result / Action</th>
+              </tr>
+            </thead>
+            <tbody id="packagesTbody" class="divide-y divide-[#1a2030] text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- New Package Builder View -->
+      <section id="newPackageView" class="hidden grid grid-cols-1 lg:grid-cols-5 gap-6">
+        <form id="builderForm" class="bg-[#121620] border border-[#1f2636] rounded-xl p-5 space-y-4 lg:col-span-3">
+          <div class="flex items-center justify-between border-b border-[#1f2636] pb-3">
+            <h2 class="text-base font-semibold text-white">Create New Upload Package</h2>
+            <span class="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-mono text-slate-300">*_package.json</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="bChannel" class="mb-1 block text-xs font-medium text-slate-300">Channel</label>
+              <select id="bChannel" class="w-full rounded-lg border border-[#1f2636] bg-[#0b0e14] px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none">
+                <option value="wonderlifestories">WonderLifeStories (Cat 1)</option>
+                <option value="hidden_economics">Hidden Economics Tamil (Cat 27)</option>
+                <option value="cinema_documentary">Funova Cinema Documentary (Cat 24)</option>
+                <option value="cinema_shorts">Funova Cinema Shorts (Cat 24)</option>
+                <option value="tech">Tech Channel (Cat 28)</option>
+              </select>
+            </div>
+            <div>
+              <label for="bSlug" class="mb-1 block text-xs font-medium text-slate-300">File Slug (no spaces)</label>
+              <input id="bSlug" type="text" required placeholder="nivi_ep14_story"
+                class="w-full rounded-lg border border-[#1f2636] bg-[#0b0e14] px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label for="bChunks" class="mb-1 block text-xs font-medium text-slate-300">5 MB Chunk Count</label>
+              <input id="bChunks" type="number" min="1" max="100" value="10"
+                class="w-full rounded-lg border border-[#1f2636] bg-[#0b0e14] px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="bPrivacy" class="mb-1 block text-xs font-medium text-slate-300">YouTube Privacy</label>
+              <select id="bPrivacy" class="w-full rounded-lg border border-[#1f2636] bg-[#0b0e14] px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none">
+                <option value="unlisted">unlisted (Safe Default)</option>
+                <option value="private">private</option>
+                <option value="public">public</option>
+              </select>
+            </div>
+            <div class="flex items-end pb-1.5">
+              <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+                <input id="bHasThumb" type="checkbox" checked class="h-4 w-4 rounded border-[#1f2636] bg-[#0b0e14] text-indigo-500" />
+                <span>Include thumbnail PNG</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <div class="mb-1 flex items-center justify-between">
+              <label for="bTitle" class="text-xs font-medium text-slate-300">Title</label>
+              <span id="bTitleCount" class="text-[11px] text-slate-500">0 / 100</span>
+            </div>
+            <input id="bTitle" type="text" required maxlength="150" placeholder="Enter video title..."
+              class="w-full rounded-lg border border-[#1f2636] bg-[#0b0e14] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+          </div>
+
+          <div>
+            <div class="mb-1 flex items-center justify-between">
+              <label for="bDesc" class="text-xs font-medium text-slate-300">Description / Meta Caption</label>
+              <span id="bDescCount" class="text-[11px] text-slate-500">0 / 2200</span>
+            </div>
+            <textarea id="bDesc" rows="3" placeholder="Write description and hashtags..."
+              class="w-full rounded-lg border border-[#1f2636] bg-[#0b0e14] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="bTags" class="mb-1 block text-xs font-medium text-slate-300">Tags (comma-separated)</label>
+              <input id="bTags" type="text" placeholder="Tamil story, Nivi, WonderLifeStories"
+                class="w-full rounded-lg border border-[#1f2636] bg-[#0b0e14] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="bPlaylist" class="mb-1 block text-xs font-medium text-slate-300">YouTube Playlist (Optional)</label>
+              <input id="bPlaylist" type="text" placeholder="e.g. Nivi Moral Stories"
+                class="w-full rounded-lg border border-[#1f2636] bg-[#0b0e14] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <span class="mb-2 block text-xs font-medium text-slate-300">Target Platforms</span>
+            <div class="flex flex-wrap gap-3">
+              <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-[#1f2636] bg-[#0b0e14] px-3 py-2 text-xs">
+                <input type="checkbox" name="bPlatform" value="youtube" checked class="h-4 w-4 rounded text-rose-500" />
+                <span class="font-medium text-rose-400">YouTube</span>
+              </label>
+              <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-[#1f2636] bg-[#0b0e14] px-3 py-2 text-xs">
+                <input type="checkbox" name="bPlatform" value="facebook" class="h-4 w-4 rounded text-blue-500" />
+                <span class="font-medium text-blue-400">Facebook Reels</span>
+              </label>
+              <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-[#1f2636] bg-[#0b0e14] px-3 py-2 text-xs">
+                <input type="checkbox" name="bPlatform" value="instagram" class="h-4 w-4 rounded text-pink-500" />
+                <span class="font-medium text-pink-400">Instagram Reels</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 cursor-pointer">
+              Add to Queue
+            </button>
+            <button id="btnDownloadBuilderJson" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-[#1f2636] bg-[#171c29] px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-[#1f2636] cursor-pointer">
+              Download .json
+            </button>
+          </div>
+        </form>
+
+        <div class="bg-[#121620] border border-[#1f2636] rounded-xl p-5 flex flex-col lg:col-span-2">
+          <div class="mb-3 flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Live Package JSON Preview</h3>
+            <button id="btnCopyBuilderJson" type="button" class="rounded-md bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700 cursor-pointer">Copy</button>
+          </div>
+          <pre id="builderJsonPreview" class="flex-1 overflow-auto rounded-xl border border-[#1f2636] bg-[#0b0e14] p-3 text-[11px] leading-relaxed text-emerald-300 font-mono"></pre>
+        </div>
+      </section>
+
+      <!-- Hub & Sync View -->
+      <section id="syncView" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Apps Script Cross-Device Sync -->
+        <div class="bg-[#121620] border border-[#1f2636] rounded-xl p-5 space-y-4">
+          <div class="flex items-start justify-between gap-3 border-b border-[#1f2636] pb-3">
+            <div>
+              <h2 class="text-sm font-bold text-white">Apps Script Cross-Device Sync (PIN + Drive)</h2>
+              <p class="text-[11px] text-slate-400 mt-0.5">Syncs <code class="font-mono text-slate-300">studio_config.json</code> &amp; scans all 5 Drive queues without re-entering tokens on every device.</p>
+            </div>
+            <span id="appsScriptBadge" class="shrink-0 rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-semibold text-slate-400">Not Configured</span>
+          </div>
+
+          <div>
+            <label for="appsScriptUrl" class="mb-1 block text-xs font-medium text-slate-300">Apps Script Web App URL</label>
+            <input id="appsScriptUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+              class="w-full rounded-lg border border-[#1f2636] bg-[#0b0e14] px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="appsScriptPin" class="mb-1 block text-xs font-medium text-slate-300">Studio PIN</label>
+              <input id="appsScriptPin" type="password" placeholder="e.g. 4829"
+                class="w-full rounded-lg border border-[#1f2636] bg-[#0b0e14] px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div class="flex items-end gap-2">
+              <button id="btnSyncPull" type="button" class="flex-1 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-500 cursor-pointer">
+                Pull Config &amp; Queue
+              </button>
+              <button id="btnSyncPush" type="button" class="flex-1 rounded-lg border border-[#1f2636] bg-[#171c29] px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-[#1f2636] cursor-pointer">
+                Push Config
+              </button>
+            </div>
+          </div>
+
+
+          <!-- GitHub Actions Settings -->
+          <div class="pt-3 border-t border-[#1f2636] space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">GitHub Actions (youtube-publisher-hub)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="ghRepo" class="mb-1 block text-xs font-medium text-slate-300">GitHub Repo (owner/repo)</label>
+                <input id="ghRepo" type="text" value="gintele2010-cmyk/youtube-publisher-hub"
+                  class="w-full rounded-lg border border-[#1f2636] bg-[#0b0e14] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+              </div>
+              <div>
+                <label for="ghWorkflow" class="mb-1 block text-xs font-medium text-slate-300">Workflow File</label>
+                <input id="ghWorkflow" type="text" value="publish.yml"
+                  class="w-full rounded-lg border border-[#1f2636] bg-[#0b0e14] px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+              </div>
+            </div>
+            <div>
+              <label for="ghToken" class="mb-1 block text-xs font-medium text-slate-300">GitHub Personal Access Token</label>
+              <input id="ghToken" type="password" autocomplete="new-password" placeholder="ghp_... (workflow scope)"
+                class="w-full rounded-lg border border-[#1f2636] bg-[#0b0e14] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="ghChannelInput" class="rounded-lg border border-[#1f2636] bg-[#0b0e14] px-3 py-2 text-xs text-white">
+                <option value="all">all</option>
+                <option value="wonderlifestories">wonderlifestories</option>
+                <option value="hidden_economics">hidden_economics</option>
+                <option value="cinema_documentary">cinema_documentary</option>
+                <option value="cinema_shorts">cinema_shorts</option>
+                <option value="tech">tech</option>
+              </select>
+              <button id="btnGhDispatch" type="button" class="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-500 cursor-pointer">Dispatch Run</button>
+              <button id="btnGhStatus" type="button" class="rounded-lg border border-[#1f2636] bg-[#171c29] px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-[#1f2636] cursor-pointer">Check Runs</button>
+            </div>
+            <div id="ghRunsOutput" class="rounded-xl border border-[#1f2636] bg-[#0b0e14] p-3 text-xs text-slate-400">
+              Enter your repo and PAT, or pull them via Apps Script PIN sync.
+            </div>
+          </div>
+        </div>
+
+        <!-- Google Drive Direct OAuth + Directory -->
+        <div class="bg-[#121620] border border-[#1f2636] rounded-xl p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-[#1f2636] pb-3">
+            <div>
+              <h2 class="text-sm font-bold text-white">Direct Drive OAuth (Video Streaming &amp; Fallback)</h2>
+              <p class="text-[11px] text-slate-400 mt-0.5">Needed only if you want to stream 5 MB video chunks directly in-browser.</p>
+            </div>
+            <span id="googleAuthStatus" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-semibold text-slate-400">Not signed in</span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="googleClientId" type="text" placeholder="1234567890-abc.apps.googleusercontent.com"
+              class="flex-1 rounded-lg border border-[#1f2636] bg-[#0b0e14] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+            <button id="btnGoogleSignIn" type="button" class="rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 hover:bg-slate-200 cursor-pointer">
+              Sign in with Google
+            </button>
+          </div>
+
+          <div>
+            <label for="driveToken" class="mb-1 block text-xs font-medium text-slate-300">Google OAuth Access Token</label>
+            <input id="driveToken" type="password" autocomplete="new-password" placeholder="ya29.... (auto-filled on sign-in)"
+              class="w-full rounded-lg border border-[#1f2636] bg-[#0b0e14] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnDriveSync" type="button" class="rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-500 cursor-pointer">
+              Pull All 5 Channels via OAuth
+            </button>
+            <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#1f2636] bg-[#171c29] px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-[#1f2636]">
+              Import .json
+              <input id="importJsonFile" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-[#1f2636]">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Channel Drive Queues &amp; Token Routing</p>
+            <div id="channelDirectoryList" class="space-y-2"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Preview & Edit Modal -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#121620] border border-[#283146] rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h3 class="text-base font-semibold text-white">Preview, Inspect &amp; Edit Package</h3>
+          <p id="modalPkgSubtitle" class="text-xs font-mono text-indigo-400 mt-0.5 truncate"></p>
+        </div>
+        <button id="closeModalBtn" type="button" class="text-slate-400 hover:text-white text-lg leading-none cursor-pointer">✕</button>
+      </div>
+
+      <div id="modalErrorBox" class="hidden bg-rose-500/10 border border-rose-500/30 rounded-lg p-3 text-xs text-rose-200"></div>
+
+      <!-- Thumbnail & Video Preview -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="bg-[#0b0e14] border border-[#1f2636] rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-200">Thumbnail Preview</span>
+            <div class="flex items-center gap-2">
+              <a id="modalThumbDriveLink" href="#" target="_blank" rel="noopener" class="hidden text-[11px] text-amber-300 hover:underline">Drive ↗</a>
+              <label class="text-[11px] font-medium text-indigo-300 hover:text-indigo-200 cursor-pointer">
+                Load PNG
+                <input id="modalThumbFilePicker" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+          <div class="relative aspect-video w-full rounded-lg overflow-hidden border border-[#1f2636] bg-[#121620] flex items-center justify-center">
+            <img id="modalThumbImg" alt="Thumbnail preview" class="hidden w-full h-full object-cover" />
+            <div id="modalThumbFallback" class="p-3 text-center space-y-1">
+              <div id="modalThumbChannelBadge" class="inline-block text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300"></div>
+              <div id="modalThumbFilenameLabel" class="text-[11px] font-mono text-slate-400 break-all"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-[#0b0e14] border border-[#1f2636] rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-200">Video Preview</span>
+            <div class="flex items-center gap-2">
+              <button id="btnLoadDriveVideo" type="button" class="text-[11px] font-medium text-amber-300 hover:text-amber-200 cursor-pointer">Stream Drive</button>
+              <label class="text-[11px] font-medium text-indigo-300 hover:text-indigo-200 cursor-pointer">
+                Load MP4
+                <input id="modalVideoFilePicker" type="file" accept="video/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+          <div class="relative aspect-video w-full rounded-lg overflow-hidden border border-[#1f2636] bg-black flex items-center justify-center">
+            <video id="modalVideoPlayer" controls playsinline class="hidden w-full h-full object-contain"></video>
+            <div id="modalVideoFallback" class="p-3 text-center space-y-1">
+              <div id="modalVideoStatusLabel" class="text-xs font-medium text-slate-300">▶ Ready to Stitch &amp; Play</div>
+              <div id="modalVideoFilenameLabel" class="text-[11px] font-mono text-slate-500 break-all"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1" for="modalTitleInput">Video Title</label>
+          <input id="modalTitleInput" type="text" class="w-full bg-[#0b0e14] border border-[#1f2636] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1" for="modalDescInput">Description</label>
+          <textarea id="modalDescInput" rows="3" class="w-full bg-[#0b0e14] border border-[#1f2636] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50"></textarea>
+        </div>
+        <div class="bg-[#0b0e14] border border-[#1f2636] rounded-xl p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-200">Target Platforms</span>
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="modalPlatYt" type="checkbox" class="h-4 w-4 rounded bg-[#121620] border-[#1f2636] text-rose-500" />
+                <span class="text-rose-300 font-medium">YouTube</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="modalPlatFb" type="checkbox" class="h-4 w-4 rounded bg-[#121620] border-[#1f2636] text-blue-500" />
+                <span class="text-blue-300 font-medium">Facebook Reels</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="modalPlatIg" type="checkbox" class="h-4 w-4 rounded bg-[#121620] border-[#1f2636] text-pink-500" />
+                <span class="text-pink-300 font-medium">Instagram Reels</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1" for="modalPrivacySelect">YouTube Privacy</label>
+            <select id="modalPrivacySelect" class="w-full bg-[#0b0e14] border border-[#1f2636] rounded-lg px-3 py-2 text-xs text-white">
+              <option value="unlisted">unlisted</option>
+              <option value="public">public</option>
+              <option value="private">private</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1" for="modalPlaylistInput">YouTube Playlist</label>
+            <input id="modalPlaylistInput" type="text" placeholder="Optional playlist name" class="w-full bg-[#0b0e14] border border-[#1f2636] rounded-lg px-3 py-2 text-xs text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1" for="modalThumbFilenameInput">thumbnail_filename</label>
+            <input id="modalThumbFilenameInput" type="text" class="w-full bg-[#0b0e14] border border-[#1f2636] rounded-lg px-3 py-2 text-xs font-mono text-white" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#1f2636]">
+        <div class="flex items-center gap-2">
+          <button id="btnDownloadModalJson" type="button" class="text-xs font-medium text-slate-300 hover:text-white bg-[#171c29] px-3 py-1.5 rounded-lg border border-[#1f2636] cursor-pointer">Download .json</button>
+          <button id="modalDeleteBtn" type="button" class="text-xs font-medium text-rose-400 hover:text-rose-300 px-2.5 py-1.5 rounded-lg hover:bg-rose-500/10 cursor-pointer">Remove</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="modalCancelBtn" type="button" class="bg-[#171c29] hover:bg-[#1f2636] text-slate-300 text-xs font-medium px-3.5 py-2 rounded-lg cursor-pointer">Cancel</button>
+          <button id="modalSaveBtn" type="button" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4 py-2 rounded-lg cursor-pointer">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile / New-Device PIN Unlock Modal -->
+  <div id="pinModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <form id="pinUnlockForm" class="bg-[#121620] border border-[#283146] rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div>
+        <h3 class="text-base font-semibold text-white">Unlock Review &amp; Post Studio</h3>
+        <p class="text-xs text-slate-400 mt-1">Enter your Studio PIN once on this device to load your config &amp; all 5 channels.</p>
+      </div>
+      <input id="pinModalInput" type="password" inputmode="numeric" required placeholder="Enter Studio PIN (e.g. 4829)"
+        class="w-full bg-[#0b0e14] border border-[#1f2636] rounded-lg px-3 py-2.5 text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+      <div class="flex items-center justify-end gap-2">
+        <button id="pinModalSkipBtn" type="button" class="text-xs text-slate-400 hover:text-slate-200 px-3 py-2 cursor-pointer">Later</button>
+        <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4 py-2 rounded-lg cursor-pointer">Unlock &amp; Sync</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-[#171c29] border border-indigo-500/40 text-slate-100 text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2.5">
+    <span id="toastDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastMsg"></span>
+  </div>
+
+  <script>
+    // Paste your deployed Apps Script /exec URL here once so any new phone/browser connects with just your PIN:
+    const DEFAULT_APPS_SCRIPT_URL = '';
+
+    const CHANNELS = {
+      wonderlifestories: {
+        id: 'wonderlifestories',
+        name: 'WonderLifeStories',
+        short: 'WonderLife',
+        categoryId: '1',
+        badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        dotClass: 'bg-amber-400',
+        secret: 'YT_TOKEN_WONDERLIFESTORIES',
+        queueId: '17l9m-wVu-pIEc2MJ_SDikncYyf4klXz3',
+        publishedId: '13t4Ov3JMI2uj76ht7ZVrtnCg8gjGmVOV'
+      },
+      hidden_economics: {
+        id: 'hidden_economics',
+        name: 'Hidden Economics Tamil',
+        short: 'Hidden Econ',
+        categoryId: '27',
+        badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        dotClass: 'bg-emerald-400',
+        secret: 'YT_TOKEN_HIDDEN_ECONOMICS',
+        queueId: '1P-JwcP97E8vFEfoOsOWw791EsfbAJXA0',
+        publishedId: '1hb6D43Ri2FNt0sPzeMqELlD_FTGo64uB'
+      },
+      cinema_documentary: {
+        id: 'cinema_documentary',
+        name: 'Funova Cinema Documentary',
+        short: 'Funova Doc',
+        categoryId: '24',
+        badgeClass: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
+        dotClass: 'bg-indigo-400',
+        secret: 'YT_TOKEN_CINEMA_DOC',
+        queueId: '1QZskGGG8teqlJ1zWmMzF8gelAjH0gG4J',
+        publishedId: '190Kv054EQW5p6PO1AvJA_upG4tthmbSq'
+      },
+      cinema_shorts: {
+        id: 'cinema_shorts',
+        name: 'Funova Cinema Shorts',
+        short: 'Funova Shorts',
+        categoryId: '24',
+        badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+        dotClass: 'bg-rose-400',
+        secret: 'YT_TOKEN_CINEMA_SHORTS',
+        queueId: '1BeGCJEqbcr_hueE2Whx-1FacyFS986US',
+        publishedId: '1IsP3aMXTbibfuI3m6unMxGl0GL3_UY23'
+      },
+      tech: {
+        id: 'tech',
+        name: 'Tech Channel',
+        short: 'Tech Channel',
+        categoryId: '28',
+        badgeClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+        dotClass: 'bg-cyan-400',
+        secret: 'YT_TOKEN_TECH',
+        queueId: '1cQnjujiz5bzq8EfrxNDs3frqC8zrKR-8',
+        publishedId: '1p-v7f1aJrlxqVUJdVt_c2aJ-DwLRuGG4'
+      }
+    };
+
+    const STORAGE_KEY = 'review_post_studio_packages_v2';
+    const SETTINGS_KEY = 'review_post_studio_settings_v2';
+
+    let state = {
+      packages: loadPackages(),
+      tab: 'queue',
+      channel: 'all',
+      search: '',
+      editingId: null,
+      videoBlobUrl: null,
+      lastSyncedAt: null
+    };
+
+    function loadPackages() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function savePackages() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.packages)); } catch (e) {}
+    }
+
+    function loadSettings() {
+      try {
+        const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+        document.getElementById('appsScriptUrl').value = s.appsScriptUrl || DEFAULT_APPS_SCRIPT_URL;
+        if (s.appsScriptPin) document.getElementById('appsScriptPin').value = s.appsScriptPin;
+        if (s.ghRepo) document.getElementById('ghRepo').value = s.ghRepo;
+        if (s.ghWorkflow) document.getElementById('ghWorkflow').value = s.ghWorkflow;
+        if (s.ghToken) document.getElementById('ghToken').value = s.ghToken;
+        if (s.googleClientId) document.getElementById('googleClientId').value = s.googleClientId;
+      } catch (e) {}
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+          appsScriptUrl: document.getElementById('appsScriptUrl').value.trim(),
+          appsScriptPin: document.getElementById('appsScriptPin').value.trim(),
+          ghRepo: document.getElementById('ghRepo').value.trim(),
+          ghWorkflow: document.getElementById('ghWorkflow').value.trim(),
+          ghToken: document.getElementById('ghToken').value.trim(),
+          googleClientId: document.getElementById('googleClientId').value.trim()
+        }));
+      } catch (e) {}
+    }
+
+    function showToast(msg, tone = 'success') {
+      const toast = document.getElementById('toast');
+      const dot = document.getElementById('toastDot');
+      document.getElementById('toastMsg').textContent = msg;
+      dot.className = 'w-2 h-2 rounded-full ' + (tone === 'error' ? 'bg-rose-400' : tone === 'info' ? 'bg-indigo-400' : 'bg-emerald-400');
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function getCounts(channelId = null) {
+      const list = channelId ? state.packages.filter(p => p.channel === channelId) : state.packages;
+      return {
+        queue: list.filter(p => p.status === 'queue').length,
+        published: list.filter(p => p.status === 'published').length,
+        failed: list.filter(p => p.status === 'failed' || p.status === 'skipped').length
+      };
+    }
+
+    function renderSummaryStrip() {
+      const el = document.getElementById('channelSummaryStrip');
+      el.innerHTML = Object.values(CHANNELS).map(ch => {
+        const c = getCounts(ch.id);
+        const isSelected = state.channel === ch.id;
+        return `
+          <button type="button" data-channel-card="${ch.id}"
+            class="text-left p-3.5 rounded-xl border transition cursor-pointer ${isSelected ? 'bg-[#171d2c] border-indigo-500/70 ring-1 ring-indigo-500/40' : 'bg-[#121620] hover:bg-[#171c29] border-[#1f2636]'}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0 ${ch.dotClass}"></span>
+                <span class="text-xs font-semibold text-white truncate">${escapeHtml(ch.name)}</span>
+              </div>
+              <span class="shrink-0 whitespace-nowrap text-[10px] font-medium px-1.5 py-0.5 rounded ${c.failed > 0 ? 'bg-rose-500/15 text-rose-300' : 'bg-emerald-500/10 text-emerald-300'}">
+                ${c.failed > 0 ? '⚠ ' + c.failed + ' Issue' : '✓ OK'}
+              </span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-[#1f2636] text-center">
+              <div><div class="text-base font-bold text-amber-400">${c.queue}</div><div class="text-[10px] text-slate-400 uppercase">Pending</div></div>
+              <div><div class="text-base font-bold text-emerald-400">${c.published}</div><div class="text-[10px] text-slate-400 uppercase">Published</div></div>
+              <div><div class="text-base font-bold ${c.failed > 0 ? 'text-rose-400' : 'text-slate-500'}">${c.failed}</div><div class="text-[10px] text-slate-400 uppercase">Failed</div></div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      el.querySelectorAll('[data-channel-card]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-channel-card');
+          state.channel = (state.channel === id) ? 'all' : id;
+          document.getElementById('channelFilter').value = state.channel;
+          renderAll();
+        });
+      });
+    }
+
+    function renderTabs() {
+      const c = getCounts(state.channel === 'all' ? null : state.channel);
+      document.getElementById('badge-queue').textContent = c.queue;
+      document.getElementById('badge-published').textContent = c.published;
+      document.getElementById('badge-failed').textContent = c.failed;
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === state.tab;
+        btn.className = 'tab-btn inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer ' +
+          (active ? 'bg-[#1c2333] text-white border border-[#2d374e] shadow-sm' : 'text-slate-400 hover:text-slate-200 hover:bg-[#121620]');
+      });
+
+      document.getElementById('tableView').classList.toggle('hidden', state.tab === 'new' || state.tab === 'sync');
+      document.getElementById('newPackageView').classList.toggle('hidden', state.tab !== 'new');
+      document.getElementById('syncView').classList.toggle('hidden', state.tab !== 'sync');
+    }
+
+    function renderTable() {
+      if (state.tab === 'new' || state.tab === 'sync') return;
+      const titles = {
+        queue: 'Queued Packages Waiting for Auto-Run',
+        published: 'Published Archive (Moved to Published/)',
+        failed: 'Failed & Skipped Packages — Needs Action'
+      };
+      document.getElementById('tableTitle').textContent = titles[state.tab];
+
+      const filtered = state.packages.filter(pkg => {
+        if (state.tab === 'queue' && pkg.status !== 'queue') return false;
+        if (state.tab === 'published' && pkg.status !== 'published') return false;
+        if (state.tab === 'failed' && pkg.status !== 'failed' && pkg.status !== 'skipped') return false;
+        if (state.channel !== 'all' && pkg.channel !== state.channel) return false;
+        if (state.search.trim()) {
+          const q = state.search.toLowerCase();
+          const chName = (CHANNELS[pkg.channel]?.name || '').toLowerCase();
+          const hay = [pkg.data?.title, pkg.package_filename, chName, ...(pkg.data?.tags || [])].join(' ').toLowerCase();
+          return hay.includes(q);
+        }
+        return true;
+      });
+
+      document.getElementById('tableCountPill').textContent = `${filtered.length} ${filtered.length === 1 ? 'row' : 'rows'}`;
+      const tbody = document.getElementById('packagesTbody');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-12 text-center text-slate-400">
+              <div class="text-sm font-medium text-slate-300">No packages loaded in this view</div>
+              <div class="text-xs text-slate-500 mt-1">Click <strong>Refresh</strong> (or configure <strong>Hub &amp; Sync</strong>) to pull live packages from your 5 Drive queues.</div>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(pkg => {
+        const ch = CHANNELS[pkg.channel] || CHANNELS.cinema_shorts;
+        const d = pkg.data || {};
+        const chunksCount = (d.video_chunks || []).length;
+        const chunksOk = pkg.missingChunks === 0 || pkg.missingChunks === undefined;
+        const hasThumb = Boolean(d.thumbnail_filename);
+        const plats = d.platforms || ['youtube'];
+        const privacy = d.privacyStatus || 'unlisted';
+
+        const statusBadge = {
+          queue: `<span class="inline-flex whitespace-nowrap items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-300 border border-amber-500/25"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Pending in Queue</span>`,
+          published: `<span class="inline-flex whitespace-nowrap items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/25"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Published</span>`,
+          failed: `<span class="inline-flex whitespace-nowrap items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-500/10 text-rose-300 border border-rose-500/25"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>Failed</span>`,
+          skipped: `<span class="inline-flex whitespace-nowrap items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-orange-500/10 text-orange-300 border border-orange-500/25"><span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span>Skipped</span>`
+        }[pkg.status] || '';
+
+        const privacyPill = pkg.status === 'queue'
+          ? `<button type="button" data-toggle-privacy="${escapeHtml(pkg.id)}" class="px-2 py-0.5 rounded text-[11px] font-medium border transition cursor-pointer ${privacy === 'public' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-slate-800 text-slate-300 border-slate-700'}">YT: ${privacy}</button>`
+          : `<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">YT: ${privacy}</span>`;
+
+        const pt = pkg.publishedTo || {};
+        const ytBadge = pkg.status === 'published' && plats.includes('youtube')
+          ? (pkg.youtubeUrl
+              ? `<a href="${escapeHtml(pkg.youtubeUrl)}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded text-[11px] font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25">✓ YT (${privacy}) ↗</a>`
+              : `<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-rose-500/15 text-rose-300 border border-rose-500/25">✓ YT (${privacy})</span>`)
+          : (plats.includes('youtube') ? privacyPill : '');
+        const fbTag = plats.includes('facebook')
+          ? (pkg.status === 'published' && pt.facebook?.url
+              ? `<a href="${escapeHtml(pt.facebook.url)}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded text-[11px] font-medium bg-blue-500/15 text-blue-300 border border-blue-500/30 hover:bg-blue-500/25">✓ FB (${escapeHtml(pt.facebook.state || 'Reels')}) ↗</a>`
+              : `<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-blue-500/15 text-blue-300 border border-blue-500/25">${pkg.status === 'published' ? '✓ FB Reels' : 'FB Reels'}</span>`)
+          : '';
+        const igTag = plats.includes('instagram')
+          ? `<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-pink-500/15 text-pink-300 border border-pink-500/25">${pkg.status === 'published' ? '✓ IG Live' : 'IG Reels'}</span>`
+          : '';
+
+        return `
+          <tr class="hover:bg-[#171c29]/80 transition">
+            <td class="py-3 px-4 align-top">
+              <div class="flex items-center gap-1.5">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border ${ch.badgeClass}">
+                  <span class="w-1.5 h-1.5 rounded-full ${ch.dotClass}"></span>
+                  <span>${escapeHtml(ch.short)}</span>
+                </span>
+                <a href="https://drive.google.com/drive/folders/${ch.queueId}" target="_blank" rel="noopener" title="Open Queue in Drive" class="text-slate-500 hover:text-slate-300 p-1">↗</a>
+              </div>
+            </td>
+            <td class="py-3 px-4 align-top">
+              <div class="flex items-start gap-3">
+                <button type="button" data-edit-pkg="${escapeHtml(pkg.id)}" title="Preview Thumbnail & Video"
+                  class="shrink-0 w-20 h-11 rounded-md border border-[#283146] bg-[#0b0e14] hover:border-indigo-500/60 overflow-hidden flex flex-col items-center justify-center cursor-pointer transition">
+                  <span class="text-[10px] font-semibold ${hasThumb ? 'text-slate-300' : 'text-rose-400'}">${hasThumb ? '▶ 16:9' : 'No Thumb'}</span>
+                  <span class="text-[9px] text-slate-500">${escapeHtml(ch.short)}</span>
+                </button>
+                <div class="min-w-0">
+                  <div class="font-medium text-slate-100 leading-snug">${escapeHtml(d.title || pkg.package_filename)}</div>
+                  <div class="text-[11px] font-mono text-slate-400 mt-0.5 truncate">${escapeHtml(pkg.package_filename)}</div>
+                  ${d.playlist ? `<div class="mt-1"><span class="text-[10px] px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/25">≣ ${escapeHtml(d.playlist)}</span></div>` : ''}
+                </div>
+              </div>
+            </td>
+            <td class="py-3 px-4 align-top">${statusBadge}</td>
+            <td class="py-3 px-4 align-top">
+              <span class="whitespace-nowrap text-xs font-mono ${chunksOk && hasThumb ? 'text-emerald-300/90' : 'text-amber-300'}">${chunksCount} parts ${hasThumb ? '+ Thumb ✓' : '• No Thumb'}</span>
+            </td>
+            <td class="py-3 px-4 align-top"><div class="flex flex-wrap gap-1.5">${ytBadge}${fbTag}${igTag}</div></td>
+            <td class="py-3 px-4 align-top text-right">
+              <div class="flex items-center justify-end gap-2">
+                ${pkg.youtubeUrl ? `<a href="${escapeHtml(pkg.youtubeUrl)}" target="_blank" rel="noopener" class="text-xs font-medium text-emerald-300 hover:text-emerald-200 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-lg">YouTube ↗</a>` : ''}
+                ${pkg.error ? `<span class="text-[11px] text-rose-300 max-w-[180px] truncate" title="${escapeHtml(pkg.error)}">${escapeHtml(pkg.error)}</span>` : ''}
+                ${pkg.viewUrl ? `<a href="${escapeHtml(pkg.viewUrl)}" target="_blank" rel="noopener" class="text-xs text-slate-400 hover:text-white px-2 py-1 rounded hover:bg-slate-800">Drive</a>` : ''}
+                <button type="button" data-edit-pkg="${escapeHtml(pkg.id)}" class="text-xs text-slate-300 hover:text-white px-2 py-1 rounded hover:bg-slate-800 cursor-pointer">Preview / Edit</button>
+                ${pkg.status === 'queue' ? `<button type="button" data-post-pkg="${escapeHtml(pkg.id)}" class="text-xs font-semibold bg-indigo-600/90 hover:bg-indigo-500 text-white px-2.5 py-1 rounded-lg cursor-pointer">Post Now</button>` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('[data-edit-pkg]').forEach(btn => {
+        btn.addEventListener('click', () => openModal(btn.getAttribute('data-edit-pkg')));
+      });
+      tbody.querySelectorAll('[data-toggle-privacy]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const pkg = state.packages.find(p => p.id === btn.getAttribute('data-toggle-privacy'));
+          if (!pkg) return;
+          pkg.data.privacyStatus = pkg.data.privacyStatus === 'public' ? 'unlisted' : 'public';
+          savePackages();
+          renderAll();
+          showToast(`Set ${pkg.package_filename} to ${pkg.data.privacyStatus.toUpperCase()}`, 'info');
+        });
+      });
+      tbody.querySelectorAll('[data-post-pkg]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const pkg = state.packages.find(p => p.id === btn.getAttribute('data-post-pkg'));
+          if (pkg) triggerGithubDispatch(pkg.channel, pkg.package_filename);
+        });
+      });
+    }
+
+    function renderChannelDirectory() {
+      document.getElementById('channelDirectoryList').innerHTML = Object.values(CHANNELS).map(ch => `
+        <div class="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-[#0b0e14] border border-[#1f2636]">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full ${ch.dotClass}"></span>
+              <span class="text-xs font-semibold text-white truncate">${escapeHtml(ch.name)}</span>
+            </div>
+            <div class="text-[11px] font-mono text-slate-500 mt-0.5 truncate">${escapeHtml(ch.secret)}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0 text-xs">
+            <a href="https://drive.google.com/drive/folders/${ch.queueId}" target="_blank" rel="noopener" class="text-amber-400 hover:underline">Queue</a>
+            <span class="text-slate-600">|</span>
+            <a href="https://drive.google.com/drive/folders/${ch.publishedId}" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">Published</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderSummaryStrip();
+      renderTabs();
+      renderTable();
+      renderChannelDirectory();
+      if (state.lastSyncedAt) {
+        document.getElementById('lastRunText').textContent = `Last sync: ${state.lastSyncedAt}`;
+      }
+      const hasSync = Boolean(document.getElementById('appsScriptUrl').value.trim());
+      const badge = document.getElementById('appsScriptBadge');
+      badge.textContent = hasSync ? 'Configured' : 'Not Configured';
+      badge.className = 'shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ' + (hasSync ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-800 text-slate-400');
+    }
+
+        function setRefreshingUI(isLoading) {
+      const btn = document.getElementById('refreshBtn');
+      const txt = document.getElementById('refreshBtnText');
+      const icon = document.getElementById('refreshIcon');
+      const bar = document.getElementById('refreshProgressBar');
+      const tbody = document.getElementById('packagesTbody');
+      btn.disabled = isLoading;
+      if (isLoading) {
+        icon.classList.add('animate-spin-fast', 'text-indigo-400');
+        txt.textContent = 'Refreshing...';
+        btn.classList.add('border-indigo-500/60', 'bg-indigo-950/40');
+        bar.classList.remove('hidden');
+        if (tbody) tbody.classList.add('opacity-40', 'transition-opacity');
+      } else {
+        icon.classList.remove('animate-spin-fast', 'text-indigo-400');
+        txt.textContent = 'Refresh';
+        btn.classList.remove('border-indigo-500/60', 'bg-indigo-950/40');
+        bar.classList.add('hidden');
+        if (tbody) tbody.classList.remove('opacity-40');
+      }
+    }
+
+    // Apps Script Sync
+    async function syncViaAppsScript(mode = 'pull') {
+      saveSettings();
+      const url = document.getElementById('appsScriptUrl').value.trim();
+      const pin = document.getElementById('appsScriptPin').value.trim();
+      if (!url || !pin) {
+        showToast('Enter Apps Script URL and Studio PIN in Hub & Sync', 'error');
+        state.tab = 'sync';
+        renderAll();
+        return;
+      }
+
+      setRefreshingUI(true);
+      try {
+        if (mode === 'push') {
+          const payload = {
+            pin,
+            action: 'push',
+            config: {
+              ghRepo: document.getElementById('ghRepo').value.trim(),
+              ghWorkflow: document.getElementById('ghWorkflow').value.trim(),
+              ghToken: document.getElementById('ghToken').value.trim(),
+              googleClientId: document.getElementById('googleClientId').value.trim()
+            }
+          };
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.error || 'Push failed');
+          showToast('Pushed studio_config.json to Drive!', 'success');
+        } else {
+          // 1. Pull config
+          const cfgRes = await fetch(`${url}?pin=${encodeURIComponent(pin)}&action=pull`);
+          const cfgData = await cfgRes.json();
+          if (!cfgData.ok) throw new Error(cfgData.error || 'Pull failed');
+          if (cfgData.config) {
+            if (cfgData.config.ghRepo) document.getElementById('ghRepo').value = cfgData.config.ghRepo;
+            if (cfgData.config.ghWorkflow) document.getElementById('ghWorkflow').value = cfgData.config.ghWorkflow;
+            if (cfgData.config.ghToken) document.getElementById('ghToken').value = cfgData.config.ghToken;
+            if (cfgData.config.googleClientId) document.getElementById('googleClientId').value = cfgData.config.googleClientId;
+            saveSettings();
+          }
+
+          // 2. Pull live queue across all 5 channels
+          const qRes = await fetch(`${url}?pin=${encodeURIComponent(pin)}&action=queue`);
+          const qData = await qRes.json();
+          if (!qData.ok) throw new Error(qData.error || 'Queue scan failed');
+          const pkgs = qData.packages || [];
+          const st = qData.studioStatus || {};
+          const byPkg = {};
+          (st.results || []).forEach(r => { if (r.package) byPkg[r.channel + '::' + r.package] = r; });
+          pkgs.forEach(p => {
+            const match = byPkg[p.channel + '::' + p.package_filename];
+            if (match) {
+              if (match.url) p.youtubeUrl = match.url;
+              if (match.published_to) p.publishedTo = match.published_to;
+              if (match.error && p.status === 'queue') {
+                p.status = match.status === 'failed' ? 'failed' : 'skipped';
+                p.error = match.error;
+              }
+            }
+          });
+          state.packages = pkgs;
+          state.lastSyncedAt = st.last_run
+            ? 'Run ' + new Date(st.last_run).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          savePackages();
+          renderAll();
+          showToast(`Synced ${state.packages.length} packages across all 5 channels!`, 'success');
+        }
+      } catch (err) {
+        showToast('Apps Script error: ' + err.message, 'error');
+      } finally {
+        setRefreshingUI(false);
+      }
+    }
+
+    // GitHub Actions Dispatch
+    async function triggerGithubDispatch(channelOverride = null, packageFilename = '') {
+      saveSettings();
+      const repo = document.getElementById('ghRepo').value.trim();
+      const wf = document.getElementById('ghWorkflow').value.trim() || 'publish.yml';
+      const token = document.getElementById('ghToken').value.trim();
+      const channel = channelOverride || document.getElementById('ghChannelInput').value;
+      if (!repo || !token) {
+        state.tab = 'sync';
+        renderAll();
+        showToast('Enter GitHub repo and PAT in Hub & Sync first', 'error');
+        return;
+      }
+      try {
+        const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${wf}/dispatches`, {
+          method: 'POST',
+          headers: {
+            'Accept': 'application/vnd.github+json',
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            ref: 'main',
+            inputs: packageFilename ? { channel, package: packageFilename } : { channel }
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const banner = document.getElementById('globalDispatchBanner');
+        banner.classList.remove('hidden');
+        banner.innerHTML = `<span><strong>Publisher triggered</strong> for <code>${escapeHtml(packageFilename || channel)}</code></span><a href="https://github.com/${escapeHtml(repo)}/actions" target="_blank" rel="noopener" class="underline font-semibold">View GitHub Actions ↗</a>`;
+        showToast('GitHub Actions run started!', 'success');
+      } catch (err) {
+        showToast('GitHub dispatch failed: ' + err.message, 'error');
+      }
+    }
+
+    async function checkGithubRuns() {
+      saveSettings();
+      const repo = document.getElementById('ghRepo').value.trim();
+      const token = document.getElementById('ghToken').value.trim();
+      const out = document.getElementById('ghRunsOutput');
+      if (!repo || !token) { showToast('Enter GitHub repo and PAT first', 'error'); return; }
+      out.textContent = 'Fetching recent runs...';
+      try {
+        const res = await fetch(`https://api.github.com/repos/${repo}/actions/runs?per_page=5`, {
+          headers: { 'Accept': 'application/vnd.github+json', 'Authorization': `Bearer ${token}` }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const runs = data.workflow_runs || [];
+        out.innerHTML = runs.length ? runs.map(r => `
+          <div class="flex items-center justify-between border-b border-[#1f2636] py-1.5 last:border-0">
+            <a href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener" class="font-semibold text-indigo-400 hover:underline">${escapeHtml(r.name)} #${r.run_number}</a>
+            <span class="rounded px-1.5 py-0.5 text-[10px] font-bold ${r.conclusion === 'success' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-300'}">${escapeHtml(r.conclusion || r.status)}</span>
+          </div>
+        `).join('') : 'No runs found.';
+      } catch (err) {
+        out.innerHTML = `<span class="text-rose-400">Error: ${escapeHtml(err.message)}</span>`;
+      }
+    }
+
+    // Direct OAuth Drive Fallback + Video Streaming
+    function signInWithGoogle() {
+      saveSettings();
+      const clientId = document.getElementById('googleClientId').value.trim();
+      if (!clientId) { showToast('Paste Google OAuth Client ID first', 'error'); return; }
+      if (!window.google?.accounts?.oauth2) { showToast('Google Sign-In script still loading', 'error'); return; }
+      const client = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'https://www.googleapis.com/auth/drive.readonly',
+        callback: resp => {
+          if (resp?.access_token) {
+            document.getElementById('driveToken').value = resp.access_token;
+            const st = document.getElementById('googleAuthStatus');
+            st.textContent = 'Connected';
+            st.className = 'rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300';
+            showToast('Google Drive connected!', 'success');
+          }
+        }
+      });
+      client.requestAccessToken({ prompt: 'consent' });
+    }
+
+    async function syncAllViaOAuth() {
+      const token = document.getElementById('driveToken').value.trim();
+      if (!token) { showToast('Sign in with Google or paste OAuth token first', 'error'); return; }
+      setRefreshingUI(true);
+      try {
+        const collected = [];
+        for (const [chKey, ch] of Object.entries(CHANNELS)) {
+          for (const [statusLabel, folderId] of [['queue', ch.queueId], ['published', ch.publishedId]]) {
+            const q = encodeURIComponent(`'${folderId}' in parents and trashed = false and name contains '_package.json'`);
+            const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,webViewLink,createdTime)`, {
+              headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (!res.ok) continue;
+            const list = await res.json();
+            for (const f of (list.files || [])) {
+              const cRes = await fetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+              });
+              if (!cRes.ok) continue;
+              const pkgJson = await cRes.json();
+              collected.push({
+                id: f.id,
+                channel: chKey,
+                status: statusLabel,
+                package_filename: f.name,
+                viewUrl: f.webViewLink || `https://drive.google.com/file/d/${f.id}/view`,
+                createdTime: f.createdTime,
+                data: pkgJson
+              });
+            }
+          }
+        }
+        state.packages = collected;
+        state.lastSyncedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        savePackages();
+        renderAll();
+        showToast(`Synced ${collected.length} packages via OAuth!`, 'success');
+      } catch (err) {
+        showToast('OAuth sync failed: ' + err.message, 'error');
+      } finally {
+        setRefreshingUI(false);
+      }
+    }
+
+    async function loadDriveVideoForModal() {
+      const pkg = state.packages.find(p => p.id === state.editingId);
+      if (!pkg) return;
+      const token = document.getElementById('driveToken').value.trim();
+      if (!token) { showToast('Sign in with Google in Hub & Sync to stream Drive video chunks', 'error'); return; }
+      const chunks = pkg.data?.video_chunks || [];
+      if (!chunks.length) { showToast('No video_chunks listed in package', 'error'); return; }
+      const ch = CHANNELS[pkg.channel];
+      const folderId = pkg.status === 'published' ? ch.publishedId : ch.queueId;
+      const label = document.getElementById('modalVideoStatusLabel');
+      try {
+        label.textContent = 'Finding chunks in Drive...';
+        const q = encodeURIComponent(`'${folderId}' in parents and trashed = false`);
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=100&fields=files(id,name)`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const byName = Object.fromEntries((data.files || []).map(f => [f.name, f.id]));
+        const buffers = [];
+        for (let i = 0; i < chunks.length; i++) {
+          const fid = byName[chunks[i]];
+          if (!fid) throw new Error(`Missing chunk: ${chunks[i]}`);
+          label.textContent = `Downloading ${i + 1}/${chunks.length}...`;
+          const cRes = await fetch(`https://www.googleapis.com/drive/v3/files/${fid}?alt=media`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          buffers.push(await cRes.arrayBuffer());
+        }
+        if (state.videoBlobUrl) URL.revokeObjectURL(state.videoBlobUrl);
+        state.videoBlobUrl = URL.createObjectURL(new Blob(buffers, { type: 'video/mp4' }));
+        const player = document.getElementById('modalVideoPlayer');
+        player.src = state.videoBlobUrl;
+        player.classList.remove('hidden');
+        document.getElementById('modalVideoFallback').classList.add('hidden');
+        showToast('Video ready!', 'success');
+      } catch (err) {
+        label.textContent = 'Stream failed';
+        showToast(err.message, 'error');
+      }
+    }
+
+    // Modal
+    function openModal(id) {
+      const pkg = state.packages.find(p => p.id === id);
+      if (!pkg) return;
+      state.editingId = id;
+      const d = pkg.data || {};
+      const ch = CHANNELS[pkg.channel] || CHANNELS.cinema_shorts;
+      document.getElementById('modalPkgSubtitle').textContent = `${ch.name} • ${pkg.package_filename}`;
+      const errBox = document.getElementById('modalErrorBox');
+      if (pkg.error) { errBox.textContent = pkg.error; errBox.classList.remove('hidden'); }
+      else errBox.classList.add('hidden');
+
+      document.getElementById('modalTitleInput').value = d.title || '';
+      document.getElementById('modalDescInput').value = d.description || '';
+      const plats = (d.platforms || ['youtube']).map(x => x.toLowerCase());
+      document.getElementById('modalPlatYt').checked = plats.includes('youtube');
+      document.getElementById('modalPlatFb').checked = plats.includes('facebook');
+      document.getElementById('modalPlatIg').checked = plats.includes('instagram');
+      document.getElementById('modalPrivacySelect').value = d.privacyStatus || 'unlisted';
+      document.getElementById('modalPlaylistInput').value = d.playlist || '';
+      document.getElementById('modalThumbFilenameInput').value = d.thumbnail_filename || '';
+
+      const tLink = document.getElementById('modalThumbDriveLink');
+      if (pkg.thumbUrl) { tLink.href = pkg.thumbUrl; tLink.classList.remove('hidden'); }
+      else tLink.classList.add('hidden');
+
+      document.getElementById('modalThumbImg').classList.add('hidden');
+      document.getElementById('modalThumbFallback').classList.remove('hidden');
+      document.getElementById('modalThumbChannelBadge').textContent = ch.name;
+      document.getElementById('modalThumbFilenameLabel').textContent = d.thumbnail_filename || 'No thumbnail_filename';
+
+      const vPlayer = document.getElementById('modalVideoPlayer');
+      vPlayer.pause(); vPlayer.classList.add('hidden'); vPlayer.removeAttribute('src');
+      document.getElementById('modalVideoFallback').classList.remove('hidden');
+      document.getElementById('modalVideoStatusLabel').textContent = '▶ Ready to Stitch & Play';
+      document.getElementById('modalVideoFilenameLabel').textContent = d.video_filename || pkg.package_filename;
+
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      const vPlayer = document.getElementById('modalVideoPlayer');
+      vPlayer.pause(); vPlayer.removeAttribute('src');
+      state.editingId = null;
+      document.getElementById('editModal').classList.add('hidden');
+    }
+
+    // Builder
+    function buildNewPackageFromForm() {
+      const ch = document.getElementById('bChannel').value;
+      const slug = (document.getElementById('bSlug').value.trim() || 'new_video').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const count = Math.max(1, Math.min(100, parseInt(document.getElementById('bChunks').value || '10', 10)));
+      const chunks = Array.from({ length: count }, (_, i) => `${slug}.mp4.part${String(i).padStart(3, '0')}`);
+      const plats = Array.from(document.querySelectorAll('input[name="bPlatform"]:checked')).map(el => el.value);
+      const tags = document.getElementById('bTags').value.split(',').map(s => s.trim()).filter(Boolean);
+      const playlist = document.getElementById('bPlaylist').value.trim();
+
+      const pkg = {
+        platforms: plats.length ? plats : ['youtube'],
+        video_filename: `${slug}.mp4`,
+        video_chunks: chunks,
+        title: document.getElementById('bTitle').value.trim() || 'Untitled Video',
+        description: document.getElementById('bDesc').value.trim(),
+        tags,
+        categoryId: CHANNELS[ch].categoryId,
+        privacyStatus: document.getElementById('bPrivacy').value,
+        selfDeclaredMadeForKids: false
+      };
+      if (document.getElementById('bHasThumb').checked) pkg.thumbnail_filename = `${slug}_thumbnail.png`;
+      if (playlist) pkg.playlist = playlist;
+      return { ch, slug, pkg };
+    }
+
+    function updateBuilderPreview() {
+      const { pkg } = buildNewPackageFromForm();
+      document.getElementById('builderJsonPreview').textContent = JSON.stringify(pkg, null, 2);
+      document.getElementById('bTitleCount').textContent = `${document.getElementById('bTitle').value.length} / 100`;
+      document.getElementById('bDescCount').textContent = `${document.getElementById('bDesc').value.length} / 2200`;
+    }
+
+    // Init & Events
+    document.addEventListener('DOMContentLoaded', () => {
+      loadSettings();
+      renderAll();
+      updateBuilderPreview();
+      const savedUrl = document.getElementById('appsScriptUrl').value.trim();
+      const savedPin = document.getElementById('appsScriptPin').value.trim();
+      if (savedUrl && savedPin) {
+        syncViaAppsScript('pull');
+      } else if (savedUrl && !savedPin) {
+        document.getElementById('pinModal').classList.remove('hidden');
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => { state.tab = btn.getAttribute('data-tab'); renderAll(); });
+      });
+
+      document.getElementById('channelFilter').addEventListener('change', e => {
+        state.channel = e.target.value;
+        renderAll();
+      });
+
+      const searchInput = document.getElementById('searchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      searchInput.addEventListener('input', e => {
+        state.search = e.target.value;
+        clearSearchBtn.classList.toggle('hidden', !state.search);
+        renderTable();
+      });
+      clearSearchBtn.addEventListener('click', () => {
+        state.search = ''; searchInput.value = ''; clearSearchBtn.classList.add('hidden'); renderTable();
+      });
+
+      document.getElementById('refreshBtn').addEventListener('click', () => {
+        if (document.getElementById('appsScriptUrl').value.trim()) syncViaAppsScript('pull');
+        else if (document.getElementById('driveToken').value.trim()) syncAllViaOAuth();
+        else { state.tab = 'sync'; renderAll(); showToast('Set up Apps Script PIN or Google Sign-In in Hub & Sync', 'info'); }
+      });
+
+      document.getElementById('runPublisherBtn').addEventListener('click', () => triggerGithubDispatch());
+      document.getElementById('btnGhDispatch').addEventListener('click', () => triggerGithubDispatch());
+      document.getElementById('btnGhStatus').addEventListener('click', checkGithubRuns);
+      document.getElementById('btnSyncPull').addEventListener('click', () => syncViaAppsScript('pull'));
+      document.getElementById('btnSyncPush').addEventListener('click', () => syncViaAppsScript('push'));
+      document.getElementById('pinModalSkipBtn').addEventListener('click', () => {
+        document.getElementById('pinModal').classList.add('hidden');
+      });
+      document.getElementById('pinUnlockForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const pinVal = document.getElementById('pinModalInput').value.trim();
+        if (!pinVal) return;
+        document.getElementById('appsScriptPin').value = pinVal;
+        saveSettings();
+        document.getElementById('pinModal').classList.add('hidden');
+        syncViaAppsScript('pull');
+      });
+      document.getElementById('btnGoogleSignIn').addEventListener('click', signInWithGoogle);
+      document.getElementById('btnDriveSync').addEventListener('click', syncAllViaOAuth);
+
+      document.getElementById('builderForm').addEventListener('input', updateBuilderPreview);
+      document.getElementById('builderForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const { ch, slug, pkg } = buildNewPackageFromForm();
+        state.packages.unshift({
+          id: 'local_' + Date.now(),
+          channel: ch,
+          status: 'queue',
+          package_filename: `${slug}_package.json`,
+          createdTime: new Date().toISOString(),
+          data: pkg
+        });
+        savePackages();
+        state.tab = 'queue';
+        renderAll();
+        showToast(`Added ${slug}_package.json to Queue`);
+      });
+
+      document.getElementById('btnCopyBuilderJson').addEventListener('click', () => {
+        const { pkg } = buildNewPackageFromForm();
+        navigator.clipboard?.writeText(JSON.stringify(pkg, null, 2));
+        showToast('Copied JSON');
+      });
+
+      document.getElementById('btnDownloadBuilderJson').addEventListener('click', () => {
+        const { slug, pkg } = buildNewPackageFromForm();
+        const blob = new Blob([JSON.stringify(pkg, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${slug}_package.json`;
+        a.click();
+      });
+
+      document.getElementById('importJsonFile').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const r = new FileReader();
+        r.onload = ev => {
+          try {
+            state.packages.unshift({
+              id: 'imp_' + Date.now(),
+              channel: state.channel === 'all' ? 'wonderlifestories' : state.channel,
+              status: 'queue',
+              package_filename: file.name,
+              createdTime: new Date().toISOString(),
+              data: JSON.parse(ev.target.result)
+            });
+            savePackages();
+            state.tab = 'queue';
+            renderAll();
+            showToast('Imported ' + file.name);
+          } catch (err) { showToast('Invalid JSON', 'error'); }
+        };
+        r.readAsText(file);
+      });
+
+      document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+      document.getElementById('modalCancelBtn').addEventListener('click', closeModal);
+      document.getElementById('btnLoadDriveVideo').addEventListener('click', loadDriveVideoForModal);
+
+      document.getElementById('modalThumbFilePicker').addEventListener('change', e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const img = document.getElementById('modalThumbImg');
+        img.src = URL.createObjectURL(f);
+        img.classList.remove('hidden');
+        document.getElementById('modalThumbFallback').classList.add('hidden');
+        e.target.value = '';
+      });
+
+      document.getElementById('modalVideoFilePicker').addEventListener('change', e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const p = document.getElementById('modalVideoPlayer');
+        p.src = URL.createObjectURL(f);
+        p.classList.remove('hidden');
+        document.getElementById('modalVideoFallback').classList.add('hidden');
+        e.target.value = '';
+      });
+
+      document.getElementById('modalSaveBtn').addEventListener('click', () => {
+        const pkg = state.packages.find(p => p.id === state.editingId);
+        if (!pkg) return;
+        pkg.data.title = document.getElementById('modalTitleInput').value.trim();
+        pkg.data.description = document.getElementById('modalDescInput').value.trim();
+        const newPlats = [];
+        if (document.getElementById('modalPlatYt').checked) newPlats.push('youtube');
+        if (document.getElementById('modalPlatFb').checked) newPlats.push('facebook');
+        if (document.getElementById('modalPlatIg').checked) newPlats.push('instagram');
+        pkg.data.platforms = newPlats.length ? newPlats : ['youtube'];
+        pkg.data.privacyStatus = document.getElementById('modalPrivacySelect').value;
+        const pl = document.getElementById('modalPlaylistInput').value.trim();
+        if (pl) pkg.data.playlist = pl; else delete pkg.data.playlist;
+        pkg.data.thumbnail_filename = document.getElementById('modalThumbFilenameInput').value.trim();
+        savePackages();
+        closeModal();
+        renderAll();
+        showToast('Saved changes');
+      });
+
+      document.getElementById('btnDownloadModalJson').addEventListener('click', () => {
+        const pkg = state.packages.find(p => p.id === state.editingId);
+        if (!pkg) return;
+        const blob = new Blob([JSON.stringify(pkg.data, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = pkg.package_filename;
+        a.click();
+      });
+
+      document.getElementById('modalDeleteBtn').addEventListener('click', () => {
+        state.packages = state.packages.filter(p => p.id !== state.editingId);
+        savePackages();
+        closeModal();
+        renderAll();
+        showToast('Removed from view', 'info');
+      });
+    });
+  </script>
+</body>
+</html>
