@@ -313,7 +313,6 @@
             </div>
           </div>
 
-
           <!-- GitHub Actions Settings -->
           <div class="pt-3 border-t border-[#1f2636] space-y-3">
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">GitHub Actions (youtube-publisher-hub)</h3>
@@ -663,6 +662,21 @@
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function isShortPackage(pkg) {
+      if (!pkg) return false;
+      if (pkg.channel === 'cinema_shorts') return true;
+      const d = pkg.data || {};
+      if (d.aspect_ratio === '9:16' || d.aspectRatio === '9:16' || d.is_short === true || d.isShort === true) return true;
+      const title = d.title || '';
+      const fname = `${pkg.package_filename || ''} ${d.video_filename || ''}`;
+      const tags = Array.isArray(d.tags) ? d.tags : [];
+      return (
+        /#shorts?\b/i.test(title) ||
+        /(^|[_\-.])shorts?([_\-.]|$)/i.test(fname) ||
+        tags.some(t => /^#?shorts?$/i.test(String(t).trim()))
+      );
+    }
+
     function getCounts(channelId = null) {
       const list = channelId ? state.packages.filter(p => p.channel === channelId) : state.packages;
       return {
@@ -769,6 +783,9 @@
         const chunksCount = (d.video_chunks || []).length;
         const chunksOk = pkg.missingChunks === 0 || pkg.missingChunks === undefined;
         const hasThumb = Boolean(d.thumbnail_filename);
+        const isShort = isShortPackage(pkg);
+        const aspectLabel = isShort ? '▶ 9:16' : '▶ 16:9';
+        const aspectColor = !hasThumb ? 'text-rose-400' : (isShort ? 'text-pink-300' : 'text-slate-300');
         const plats = d.platforms || ['youtube'];
         const privacy = d.privacyStatus || 'unlisted';
 
@@ -787,7 +804,7 @@
         const ytBadge = pkg.status === 'published' && plats.includes('youtube')
           ? (pkg.youtubeUrl
               ? `<a href="${escapeHtml(pkg.youtubeUrl)}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded text-[11px] font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25">✓ YT (${privacy}) ↗</a>`
-              : `<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-rose-500/15 text-rose-300 border border-rose-500/25">✓ YT (${privacy})</span>`)
+              : `<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30">✓ YT (${privacy})</span>`)
           : (plats.includes('youtube') ? privacyPill : '');
         const fbTag = plats.includes('facebook')
           ? (pkg.status === 'published' && pt.facebook?.url
@@ -812,9 +829,9 @@
             <td class="py-3 px-4 align-top">
               <div class="flex items-start gap-3">
                 <button type="button" data-edit-pkg="${escapeHtml(pkg.id)}" title="Preview Thumbnail & Video"
-                  class="shrink-0 w-20 h-11 rounded-md border border-[#283146] bg-[#0b0e14] hover:border-indigo-500/60 overflow-hidden flex flex-col items-center justify-center cursor-pointer transition">
-                  <span class="text-[10px] font-semibold ${hasThumb ? 'text-slate-300' : 'text-rose-400'}">${hasThumb ? '▶ 16:9' : 'No Thumb'}</span>
-                  <span class="text-[9px] text-slate-500">${escapeHtml(ch.short)}</span>
+                  class="shrink-0 w-20 h-11 rounded-md border ${isShort ? 'border-pink-500/30' : 'border-[#283146]'} bg-[#0b0e14] hover:border-indigo-500/60 overflow-hidden flex flex-col items-center justify-center cursor-pointer transition">
+                  <span class="text-[10px] font-semibold ${aspectColor}">${hasThumb ? aspectLabel : (isShort ? '9:16 • No' : 'No Thumb')}</span>
+                  <span class="text-[9px] text-slate-500">${isShort ? 'Shorts' : escapeHtml(ch.short)}</span>
                 </button>
                 <div class="min-w-0">
                   <div class="font-medium text-slate-100 leading-snug">${escapeHtml(d.title || pkg.package_filename)}</div>
@@ -895,7 +912,7 @@
       badge.className = 'shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ' + (hasSync ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-800 text-slate-400');
     }
 
-        function setRefreshingUI(isLoading) {
+    function setRefreshingUI(isLoading) {
       const btn = document.getElementById('refreshBtn');
       const txt = document.getElementById('refreshBtnText');
       const icon = document.getElementById('refreshIcon');
