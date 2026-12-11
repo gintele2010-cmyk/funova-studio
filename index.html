@@ -254,11 +254,11 @@
                 <span class="font-medium text-rose-400">YouTube</span>
               </label>
               <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs">
-                <input type="checkbox" name="bPlatform" value="facebook" class="h-4 w-4 rounded text-blue-500" />
+                <input type="checkbox" name="bPlatform" value="facebook" checked class="h-4 w-4 rounded text-blue-500" />
                 <span class="font-medium text-blue-400">Facebook Reels</span>
               </label>
               <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs">
-                <input type="checkbox" name="bPlatform" value="instagram" class="h-4 w-4 rounded text-pink-500" />
+                <input type="checkbox" name="bPlatform" value="instagram" checked class="h-4 w-4 rounded text-pink-500" />
                 <span class="font-medium text-pink-400">Instagram Reels</span>
               </label>
             </div>
@@ -970,10 +970,19 @@
               : "bg-zinc-900 text-zinc-300 border-zinc-800 hover:bg-zinc-800";
             return `<button type="button" data-plat-filter="${o.k}" class="plat-filter-btn rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${cls}">${o.label} <span class="ml-1 opacity-75">(${platCounts[o.k]})</span></button>`;
           }).join("");
+          const shortsMissingMeta = state.tab === "queue"
+            ? tabItemsAll.filter(p => isShortPackage(p) && (!((p.data.platforms || []).includes("facebook")) || !((p.data.platforms || []).includes("instagram"))))
+            : [];
+          const enableShortsBtn = shortsMissingMeta.length
+            ? `<button id="btnEnableAllShortsMeta" type="button" class="rounded-lg border border-pink-500/40 bg-pink-500/15 px-3 py-1.5 text-xs font-semibold text-pink-200 hover:bg-pink-500/25 transition">Enable FB + IG on ${shortsMissingMeta.length} Short${shortsMissingMeta.length === 1 ? "" : "s"}</button>`
+            : "";
           const toggleBtns = `
-            <div class="ml-auto flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 p-0.5">
+            <div class="ml-auto flex items-center gap-2">
+              ${enableShortsBtn}
+              <div class="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 p-0.5">
               <button type="button" data-view-mode="table" class="view-mode-btn rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${effectiveView === "table" ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-zinc-200"}">Platform Table</button>
               <button type="button" data-view-mode="cards" class="view-mode-btn rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${effectiveView === "cards" ? "bg-zinc-800 text-white" : "text-zinc-400 hover:text-zinc-200"}">Cards</button>
+              </div>
             </div>`;
           platBar.innerHTML = filterBtns + toggleBtns;
           platBar.querySelectorAll(".plat-filter-btn").forEach(btn => {
@@ -988,6 +997,24 @@
               render();
             });
           });
+          const btnAllShorts = document.getElementById("btnEnableAllShortsMeta");
+          if (btnAllShorts) {
+            btnAllShorts.addEventListener("click", async () => {
+              let syncedCount = 0;
+              for (const item of shortsMissingMeta) {
+                const cur = Array.isArray(item.data.platforms) && item.data.platforms.length ? [...item.data.platforms] : ["youtube"];
+                for (const p of ["youtube", "facebook", "instagram"]) {
+                  if (!cur.includes(p)) cur.push(p);
+                }
+                item.data.platforms = cur;
+                delete item.data.platforms_customized;
+                if (await savePackageToDrive(item)) syncedCount++;
+              }
+              saveState();
+              render();
+              showToast(`Enabled YouTube + FB + IG on ${shortsMissingMeta.length} Shorts (${syncedCount} synced to Drive)`, "success");
+            });
+          }
         }
 
         const items = tabItemsAll.filter(p => {
@@ -1550,6 +1577,7 @@
         cur.push(plat);
       }
       item.data.platforms = cur;
+      item.data.platforms_customized = true;
       saveState();
       render();
       const synced = await savePackageToDrive(item);
@@ -1767,7 +1795,21 @@
         for (const chKey of chKeys) {
           const cfg = CHANNELS[chKey];
           if (cfg.queueId) {
-            fresh.push(...await fetchFolderPackages(token, chKey, cfg.queueId, "queue"));
+            const qRecs = await fetchFolderPackages(token, chKey, cfg.queueId, "queue");
+            for (const rec of qRecs) {
+              if (isShortPackage(rec) && !rec.data?.platforms_customized) {
+                const cur = Array.isArray(rec.data?.platforms) && rec.data.platforms.length ? [...rec.data.platforms] : ["youtube"];
+                let changed = false;
+                for (const p of ["youtube", "facebook", "instagram"]) {
+                  if (!cur.includes(p)) { cur.push(p); changed = true; }
+                }
+                if (changed) {
+                  rec.data.platforms = cur;
+                  await savePackageToDrive(rec);
+                }
+              }
+            }
+            fresh.push(...qRecs);
           }
           if (cfg.publishedId) {
             fresh.push(...await fetchFolderPackages(token, chKey, cfg.publishedId, "published"));
@@ -1901,6 +1943,18 @@
       });
 
       // Builder events
+      const syncBuilderPlatformsForType = () => {
+        const ch = document.getElementById("bChannel").value;
+        const slug = document.getElementById("bSlug").value.toLowerCase();
+        const isShort = ch === "cinema_shorts" || slug.includes("short");
+        document.querySelectorAll('input[name="bPlatform"]').forEach(cb => {
+          if (cb.value === "youtube") cb.checked = true;
+          if (cb.value === "facebook" || cb.value === "instagram") cb.checked = isShort;
+        });
+        updateBuilderPreview();
+      };
+      document.getElementById("bChannel").addEventListener("change", syncBuilderPlatformsForType);
+      document.getElementById("bSlug").addEventListener("input", syncBuilderPlatformsForType);
       document.getElementById("builderForm").addEventListener("input", updateBuilderPreview);
       document.getElementById("builderForm").addEventListener("change", updateBuilderPreview);
       document.getElementById("builderForm").addEventListener("submit", e => {
